@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Mark Board App</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; }
+        div { margin: 20px; padding: 10px; border: 1px solid #dbdada; display: inline-block; }
+        button { margin: 5px; cursor: pointer;}
+        .card-icon { height: 50px;}
+        .score { font-size: 50px;}
+        #teamA { background-color: rgb(243, 135, 63); color: white;}
+        #teamB { background-color: rgb(186, 186, 186); color: white;}
+        #teamC { background-color: rgb(255, 217, 0); color: white;}
+
+
+    </style>
+</head>
+<body>
+    <h1>寶劍練習比賽計分</h1>
+    
+    <div class="teams">
+        <div id="teamA">
+            <h2>第一組</h2>
+            <p>分數: <span id="scoreA" class="score">0</span></p>
+            <p>功能牌: <span id="cardsA">2x, 3x, transfer</span></p>
+            </span></p>
+        </div>
+
+        <div id="teamB">
+            <h2>第二組</h2>
+            <p>分數: <span id="scoreB" class="score">0</span></p>
+            <p>功能牌: <span id="cardsB">2x, 3x, transfer</span></p>
+        </div>
+        
+        <div id="teamC">
+            <h2>第三組</h2>
+            <p>分數: <span id="scoreC" class="score">0</span></p>
+            <p>功能牌: <span id="cardsC">2x, 3x, transfer</span></p>
+        </div>
+    </div>
+    <br>
+    <div>
+        <h2>現在回答的組別: <span id="currentTeam">None</span></h2>
+        <p>分數倍數: <span id="multiplier">1</span></p>
+        <p>回合： <span id="currentRound">1</span> <button id="btn_round" onclick="setRound()">下回合</button></p>
+        <button onclick="setCurrent('A')">第一組回答</button>
+        <button onclick="setCurrent('B')">第二組回答</button>
+        <button onclick="setCurrent('C')">第三組回答</button>
+        <br><br>
+        <button id="use2x" onclick="useMultiplier(2)" disabled><img src="pic/x2.png" class="card-icon"></button>
+        <button id="use3x" onclick="useMultiplier(3)" disabled><img src="pic/x3.png" class="card-icon"></button>
+        <button id="transfer" onclick="useTransfer()" disabled><img src="pic/transfer.png" class="card-icon"></button>
+        <br><br>
+        <button id="correct" onclick="award(true)" disabled>正確</button>
+        <button id="incorrect" onclick="award(false)" disabled>錯誤</button>
+        <button id="reverse" onclick="reverse()" disabled>回復</button>
+        <button id="reset" onclick="reset()">重設</button>
+    </div>
+
+    <script>
+        let teams = {
+            A: { score: 0, cards: { '2x': true, '3x': true, transfer: true } },
+            B: { score: 0, cards: { '2x': true, '3x': true, transfer: true } },
+            C: { score: 0, cards: { '2x': true, '3x': true, transfer: true } }
+        };
+        let current = null;
+        let mult = 1;
+        let round = 1;
+        let prev_teams = null;
+        let isTransfer = false;
+        let transferBy = null;
+
+        function updateDisplay() {
+            ['A', 'B', 'C'].forEach(t => {
+                document.getElementById(`score${t}`).innerText = teams[t].score;
+                let cards = [];
+                if (teams[t].cards['2x']) cards.push('2x');
+                if (teams[t].cards['3x']) cards.push('3x');
+                if (teams[t].cards.transfer) cards.push('transfer');
+                document.getElementById(`cards${t}`).innerText = cards.join(', ');
+            });
+            document.getElementById('currentTeam').innerText = current || 'None';
+            document.getElementById('multiplier').innerText = mult;
+            const enableCards = current && mult === 1;
+            document.getElementById('use2x').disabled = !(enableCards && teams[current].cards['2x']);
+            document.getElementById('use3x').disabled = !(enableCards && teams[current].cards['3x']);
+            document.getElementById('transfer').disabled = !(current && teams[current].cards.transfer && mult === 1);
+            const enableAward = current !== null;
+            document.getElementById('correct').disabled = !enableAward;
+            document.getElementById('incorrect').disabled = !enableAward;
+            document.getElementById('reverse').disabled = !enableAward;
+        }
+
+        function setRound() {
+            cur_round = document.getElementById('currentRound').innerText;
+            if (cur_round == 1) {
+                document.getElementById('currentRound').innerText = 2;
+                document.getElementById('btn_round').innerText = '上回合';
+                round = 2;
+            }
+            else{
+                document.getElementById('currentRound').innerText = 1;
+                document.getElementById('btn_round').innerText = '下回合';
+                round = 1;
+            }
+        }
+
+        function setCurrent(team) {
+            current = team;
+            mult = 1;
+            updateDisplay();
+        }
+
+        function useMultiplier(m) {
+            mult = m;
+            teams[current].cards[`${m}x`] = false;
+            updateDisplay();
+        }
+
+        function useTransfer() {
+            const target = prompt('Transfer the answering round to which team? (A, B, or C)', '').toUpperCase();
+            if (['A', 'B', 'C'].includes(target) && target !== current) {
+                teams[current].cards.transfer = false;
+                transferBy = current;
+                current = target;
+                mult = 1;
+                isTransfer = true;
+                updateDisplay();
+            } else {
+                alert('Invalid target team. Must be A, B, or C, and not the current team.');
+            }
+        }
+
+        function award(isCorrect) {
+            prev_teams = JSON.parse(JSON.stringify(teams));
+            if (!isTransfer){
+                if (isCorrect && round === 1) {
+                    teams[current].score += 10 * mult;
+                }
+                else if (round === 2 && isCorrect){
+                    teams[current].score += 20 * mult;
+                }
+                else if (round === 2 && !isCorrect){
+                    teams[current].score -= 10
+                }
+            }
+            else {
+                isTransfer = false;
+                if (isCorrect) {
+                    teams[current].score += 10;
+                    teams[transferBy].score += 10;
+                }
+                else {
+                    teams[current].score -= 5;
+                    teams[transferBy].score -= 5;
+                }
+            }
+            mult = 1;
+            updateDisplay();
+        }
+
+        function reverse() {
+            teams = prev_teams;
+            updateDisplay();
+            alert("回復成功!")
+        }
+
+        function reset() {
+            teams = {
+            A: { score: 0, cards: { '2x': true, '3x': true, transfer: true } },
+            B: { score: 0, cards: { '2x': true, '3x': true, transfer: true } },
+            C: { score: 0, cards: { '2x': true, '3x': true, transfer: true } }
+            };
+            current = null;
+            updateDisplay();
+        }
+
+        updateDisplay(); // Initial display update
+    </script>
+</body>
+</html>
